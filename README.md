@@ -49,15 +49,44 @@ AI がまず軽量に記録し、必要に応じて詳細化・承認・起票�
 
 ## 基本運用フロー
 
-```
-対話 ─▶ Quick Capture ─▶ inbox / needs-triage ─▶ Triage / Detail Up
-                                                     │
-                         高リスク / 要判断 ──────────┤
-                                                     ▼
-                                              Clarify + Approval
-                                                     │
-                                                     ▼
-                                                 Issue 作成 / 更新
+対話から情報を記録し、整理・行動・振り返りを繰り返します。実線は処理の流れ、点線は必要に応じた記憶の参照・保存を表します。
+
+```mermaid
+flowchart TD
+    Input["ユーザーの対話・メモ・提供ファイル"]
+    Context["必要な過去の文脈を確認"]
+    Gate{"重要判断・承認が必要？"}
+    Human["人間が判断・承認"]
+    Capture["軽量に記録・分類<br/>inbox / needs-triage"]
+    Triage["重複確認・詳細化<br/>目標と next_action を整理"]
+    Issue["GitHub Issue<br/>行動と進捗の正本"]
+    Select["今日の行動を選ぶ<br/>必要なら調査・タスク分解"]
+    Actor{"誰が実行する？"}
+    AI["AI が実行"]
+    User["人間が判断・行動"]
+    Review["結果を記録<br/>次アクション・状態を見直す"]
+
+    Input --> Context --> Gate
+    Gate -->|不要| Capture
+    Gate -->|必要| Human
+    Human -->|承認・方針決定| Capture
+    Capture --> Triage --> Issue
+    Issue --> Select --> Actor
+    Actor -->|AI が扱える範囲| AI
+    Actor -->|人間の判断が必要| User
+    AI --> Review
+    User --> Review
+    Review --> Issue
+
+    Sources["3層の記憶<br/>プロフィール / 思考・会話 / セッション文脈"]
+    AMEM["A-MEM<br/>追加・更新・重複の判定"]
+    Wiki["LLMWiki<br/>検索・閲覧・関連ページ探索"]
+
+    Sources -->|構築・更新| Wiki
+    Wiki -.->|関連する記憶を参照| Context
+    Input -.->|保存対象の情報| AMEM
+    Review -.->|残す価値のある結果・気づき| AMEM
+    AMEM --> Sources
 ```
 
 **中心は「Capture First」。** まず摩擦なく記録し、重要判断や外部変更が絡むときだけ確認ゲートに戻します。
